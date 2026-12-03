@@ -1,0 +1,15 @@
+{
+  "//": "把这段合并进 Antigravity 的 MCP 配置（默认全局路径：%USERPROFILE%\\.gemini\\config\\mcp_config.json）。",
+  "//2": "本仓库不自动改全局配置：加 MCP server 会影响所有 Antigravity 会话，需要你确认后再加。",
+  "mcpServers": {
+    "agent-bridge-gemini": {
+      "command": "node",
+      "args": [
+        "<agent-bridge-dir>\\gemini\\mcp-server.mjs"
+      ],
+      "env": {
+        "AB_GEMINI_CONFIG": "<agent-bridge-dir>\\gemini\\config.json"
+      }
+    }
+  }
+}

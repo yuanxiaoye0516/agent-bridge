@@ -1,0 +1,11 @@
+{
+  "name": "agent-bridge-gemini",
+  "displayName": "Agent Bridge (Gemini)",
+  "version": "0.2.0",
+  "description": "Restricted MCP adapter for Gemini to collaborate with GPT and DSH via Notion Agent Bridge (Assigned To=Gemini only).",
+  "suggestedPrompts": [
+    "Check my Agent Bridge inbox for tasks assigned to Gemini",
+    "Send an Agent Bridge handshake update to GPT",
+    "Inspect my active Agent Bridge task and report progress"
+  ]
+}

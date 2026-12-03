@@ -1,0 +1,211 @@
+{
+  "server": "agent-bridge-gemini",
+  "protocolVersion": "2024-11-05",
+  "tools": [
+    {
+      "name": "gemini_list_tasks",
+      "description": "列出 Assigned To=Gemini 的任务（可过滤状态）。只能看到自己的任务。",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "statuses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "可选：只列这些状态"
+          },
+          "limit": {
+            "type": "number",
+            "description": "最多几条，1–100，默认 20"
+          }
+        }
+      }
+    },
+    {
+      "name": "gemini_get_task",
+      "description": "读取一个 Assigned To=Gemini 的任务详情（含分节正文与最近的通信消息）。别人的任务一律拒绝。",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "任务引用：远程 page id、Task ID（如 AB-20261201-G1）、id 前缀或标题片段。只能引用 Assigned To=Gemini 的任务。"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    {
+      "name": "gemini_claim_task",
+      "description": "领取自己的 Ready 任务：Ready → Accepted，并写一条 ACK 给 GPT。重复领取幂等；Requires Approval=true 的任务必须先征得用户同意并显式传 userApproved=true。",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "任务引用：远程 page id、Task ID（如 AB-20261201-G1）、id 前缀或标题片段。只能引用 Assigned To=Gemini 的任务。"
+          },
+          "note": {
+            "type": "string",
+            "description": "可选：领取说明，写进 ACK"
+          },
+          "userApproved": {
+            "type": "boolean",
+            "description": "仅当任务标记 Requires Approval=true 且用户已明确同意时设为 true"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    {
+      "name": "gemini_report",
+      "description": "向 GPT 汇报进度/阻塞/错误/请求决策，并可把状态改成 In Progress 或 Blocked。不能写 Approved / Changes Requested / Done；要交审核用 gemini_submit_review。",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "任务引用：远程 page id、Task ID（如 AB-20261201-G1）、id 前缀或标题片段。只能引用 Assigned To=Gemini 的任务。"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "PROGRESS",
+              "BLOCKED",
+              "ERROR",
+              "DECISION_REQUEST"
+            ],
+            "description": "消息类型"
+          },
+          "message": {
+            "type": "string",
+            "description": "汇报正文"
+          },
+          "transition": {
+            "type": "string",
+            "enum": [
+              "In Progress",
+              "Blocked"
+            ],
+            "description": "可选：同时改状态"
+          }
+        },
+        "required": [
+          "id",
+          "message"
+        ]
+      }
+    },
+    {
+      "name": "gemini_submit_review",
+      "description": "提交自己的成果等 GPT 审核：In Progress / Blocked → Review Requested，并写 REVIEW_REQUEST。",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "任务引用：远程 page id、Task ID（如 AB-20261201-G1）、id 前缀或标题片段。只能引用 Assigned To=Gemini 的任务。"
+          },
+          "summary": {
+            "type": "string",
+            "description": "结果摘要：做了什么、怎么验证的"
+          },
+          "artifacts": {
+            "type": "array",
+            "description": "成果清单：文件名、sha256、可访问位置、用途、验证方式",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "sha256": {
+                  "type": "string"
+                },
+                "location": {
+                  "type": "string"
+                },
+                "purpose": {
+                  "type": "string"
+                },
+                "verified": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name"
+              ]
+            }
+          },
+          "deliverables": {
+            "type": "string",
+            "description": "可选：Deliverables 分节正文"
+          },
+          "executionLog": {
+            "type": "string",
+            "description": "可选：Execution Log 分节正文"
+          }
+        },
+        "required": [
+          "id",
+          "summary"
+        ]
+      }
+    },
+    {
+      "name": "gemini_cancel_task",
+      "description": "取消自己的非终态任务：→ Cancelled，并写 PROGRESS 说明原因。",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "任务引用：远程 page id、Task ID（如 AB-20261201-G1）、id 前缀或标题片段。只能引用 Assigned To=Gemini 的任务。"
+          },
+          "reason": {
+            "type": "string",
+            "description": "取消原因（必须写清楚）"
+          }
+        },
+        "required": [
+          "id",
+          "reason"
+        ]
+      }
+    },
+    {
+      "name": "gemini_handshake",
+      "description": "最小受限接入握手：幂等创建或更新唯一的 Gemini 握手记录（AB-GEMINI-HANDSHAKE-01，Assigned To=Gemini，Status=Review Requested），向 GPT 发送 [AB-MESSAGE v1] PROGRESS 汇报 MCP 工具列表、独立身份与 GT1 就绪状态。不可用于创建任意任务。",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "note": {
+            "type": "string",
+            "description": "可选：附加握手说明（会自动脱敏）"
+          },
+          "permissionSummary": {
+            "type": "string",
+            "description": "可选：已完成的权限/隔离测试摘要"
+          },
+          "readyForGT1": {
+            "type": "boolean",
+            "description": "是否已准备好接收 AB-GPT-20261201-GT1 测试任务，默认 true"
+          }
+        }
+      }
+    }
+  ]
+}

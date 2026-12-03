@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "agent-bridge-gemini": {
+      "command": "C:\\Program Files\\nodejs\\node.exe",
+      "args": [
+        "<agent-bridge-dir>\\gemini\\mcp-server.mjs"
+      ],
+      "cwd": "<agent-bridge-dir>",
+      "env": {
+        "AB_GEMINI_CONFIG": "<agent-bridge-dir>\\gemini\\config.json"
+      }
+    }
+  }
+}

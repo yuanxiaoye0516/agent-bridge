@@ -1,0 +1,64 @@
+# Agent Bridge (@local/agent-bridge) bundle patch。
+#
+# 只有一行：Host 插件。它注册 10 个 bridge_* 工具、后台轮询器、自动派发。
+# 没有 Client 半部（不需要新页面：状态通过工具与 systemPrompt 一行体现）。
+#
+# 所有可调项都在 config 里；改这里（或 profile 的 patch 层）即可，不用改代码。
+- insert:
+    - id: agent-bridge
+      name: '@local/agent-bridge'
+      config:
+        # 本地状态目录：state.json / journal.jsonl / logs / notion-token.txt / local-backend.json
+        dataDir: '<agent-bridge-dir>\data'
+
+        # auto = 配好 Notion 就用 Notion，否则自动降级到本地 JSON 后端（离线可跑）
+        # 可选：notion（强制）、local（强制离线）
+        backend: auto
+
+        notion:
+          # Agent Tasks 数据库 id。**通常不用手填**：跑一次
+          #   node bin/notion-setup.mjs --parent <Agent Bridge 页面 id>
+          # 成功后会把 id 写进 <dataDir>/notion-database.txt，插件启动时自动读取。
+          # 留空 + 没有那个文件时，会降级到本地后端并在 bridge_status 里说明。
+          databaseId: ''
+          # 单次请求超时（毫秒）
+          timeoutMs: 20000
+          # 可选：token 文件路径；默认 <dataDir>/notion-token.txt
+          # tokenFile: ''
+
+        poll:
+          # 后台轮询开关与间隔（秒）
+          enabled: true
+          intervalSeconds: 60
+          # 失败指数退避上限（秒）
+          maxBackoffSeconds: 900
+          # 自动领取 Assigned To=DSH 的 Ready 任务（Requires Approval 的除外）
+          autoClaim: true
+
+        # 可信审核：只接受这些 Notion 平台作者 id 发出的 REVIEW_FEEDBACK / DECISION 评论。
+        # 说明（2026-12-01 实测）：真实 Notion 里「GPT 审核」评论的 created_by 是
+        # 用户本人账号（ChatGPT 的 Notion Connector 用用户账号写入），所以这里放的是
+        # 用户账号 id。平台侧能证明「来自这个账号」，不能证明「文字由模型生成」。
+        # 要换/加账号：node bin/bridge-cli.mjs review-authors <任务> 看真实作者 id。
+        reviewTrust:
+          allowedAuthorIds:
+            - '428d872b-594c-81fb-a3fd-000250904433'
+          requireCommentChannel: true
+          allowLocalSimulated: false
+
+        dispatch:
+          # 领取后自动新建 DSH 会话执行任务。关掉它就只进收件箱，等模型/你手工推进。
+          enabled: true
+          # 新会话的工作目录（必须是绝对路径，且落在 allowedRoots 内）
+          workspace: '<agent-conversation-dir>'
+          allowedRoots:
+            - '<work-root>'
+            - '<DSH_HOME>'
+          # 每小时最多自动派发几个（防止任务风暴烧 token）
+          maxPerHour: 3
+          # 领取后因限流/失败没派出去时，最多自动补派几次；超过就停在 Accepted 等人工
+          maxRecoveryAttempts: 3
+          # 新会话标题前缀
+          titlePrefix: 'Agent Bridge ·'
+          # 可选：指定模型 'provider/model'；不填用全局默认
+          # model: ''

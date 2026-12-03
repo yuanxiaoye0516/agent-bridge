@@ -1,0 +1,9 @@
+{
+  "//": "Gemini 接入配置示例。复制为 gemini/config.json 后按需改。token 不要写在这里。",
+  "dataDir": "<agent-bridge-dir>\\gemini\\data",
+  "backend": "notion",
+  "notion": {
+    "databaseId": "4289d790-a4d8-81fb-9aa3-eb0d60159cf8",
+    "timeoutMs": 20000
+  }
+}

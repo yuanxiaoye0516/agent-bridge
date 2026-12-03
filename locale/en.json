@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Agent Bridge",
+    "description": "Runs a two-agent task queue over Notion: polls for tasks assigned to DSH, claims them, optionally starts a DSH session to execute, reports progress through bridge_* tools, and resumes work when GPT requests changes. Task text and reports are written to your Notion workspace, and task content is treated as untrusted external input. Disabling the bundle stops polling and removes the tools; local state stays in the configured dataDir."
+  }
+}

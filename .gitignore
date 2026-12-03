@@ -1,0 +1,9 @@
+node_modules/
+data/
+gemini/data/
+.agent-bridge/
+backup/
+*.dpapi
+*.token
+.env*
+*.log
